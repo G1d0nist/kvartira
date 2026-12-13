@@ -148,7 +148,7 @@ const OPEN=[
   {id:'d_bath',kind:'door',name:'Дверь в ванную',ax:'z',c:7.16,a:6.55,w:0.62,b:0,t:2.0,into:'hall'},
   {id:'d_bed',kind:'door',name:'Дверь в спальню',ax:'x',c:7.46,a:6.6,w:0.8,b:0,t:2.03,into:'bed'},
   {id:'d_ward',kind:'wardrobe',name:'Встроенный шкаф с антресолью',ax:'z',c:6.04,a:6.66,w:1.2,b:0,t:2.45,into:'hall'},
-  {id:'d_liv',kind:'door',name:'Дверь в зал',ax:'x',c:5.86,a:3.6,w:0.8,b:0,t:2.03,into:'living'},
+  {id:'d_liv',kind:'door',name:'Проём в зал',ax:'x',c:5.86,a:4.25,w:1.2,b:0,t:2.03,into:'living',noleaf:1},
   {id:'d_kit',kind:'door',name:'Дверь на кухню',ax:'x',c:7.46,a:1.75,w:0.7,b:0,t:2.03,into:'hall',hinge:'R'},
   {id:'d_pan',kind:'door',name:'Дверь в кладовку',ax:'z',c:1.24,a:6.6,w:0.65,b:0,t:2.0,into:'hall'},
   {id:'w_bal',kind:'balcony',ax:'x',c:0,a:7.55,w:1.45,b:0,t:2.15},
@@ -159,6 +159,7 @@ const OPEN=[
 ];
 const PAL={
   wall:[['Белый','#f4f2ee'],['Молочный','#efe8dc'],['Тёплый беж','#e2d3bc'],['Грейж','#cbbfae'],['Светло-серый','#d9dad6'],['Серый','#b8bcb6'],['Шалфей','#b9c4ac'],['Оливковый','#8f9a78'],['Пыльно-голубой','#a9bccb'],['Серо-синий','#6f8697'],['Пудровый','#e3c9c1'],['Терракота','#c8775a'],['Мокко','#8a6f5a'],['Тёмно-зелёный','#3f5546'],['Графит','#4b4f54']],
+  casing:[['Белый','#f2f1ed'],['Молочный','#ece6da'],['Светло-серый','#c9c9c6'],['Серый (как купили)','#8f9094'],['Графит','#4a4c50'],['Чёрный','#262729'],['Дуб светлый','#c9a77c'],['Дуб натуральный','#a57c52'],['Старый лак (как сейчас)','#a0582f'],['Орех','#6e4a33'],['Венге','#3e2c23'],['Шалфей','#9aa58d']],
   door:[['Белый','#f2f1ed'],['Светло-серый','#c9c9c6'],['Серый (как купили)','#8f9094'],['Графит','#4a4c50'],['Чёрный','#262729'],['Дуб светлый','#c9a77c'],['Дуб натуральный','#a57c52'],['Орех','#6e4a33'],['Венге','#3e2c23'],['Шалфей','#9aa58d']],
   floor:[['Серый ламинат','#a19e98'],['Светлый дуб','#cdb08a'],['Беленый дуб','#ddd2c0'],['Дуб натуральный','#a8794e'],['Орех','#6b4a34'],['Белая плитка','#e8e6e1'],['Серая плитка','#a7a8a6'],['Бетон','#b8b4ad'],['Графит','#55575a']],
   handle:[['Чёрная','#1c1c1c'],['Хром','#c8ccd0'],['Золото','#c9a24a']],
@@ -173,13 +174,13 @@ const DEF={
   floors:{r3:{c:'#a19e98',m:'lam'},hall:{c:'#cdb08a',m:'lam'},wc:{c:'#e8e6e1',m:'ftile'},bath:{c:'#e8e6e1',m:'ftile'},bed:{c:'#cdb08a',m:'lam'},living:{c:'#cdb08a',m:'lam'},kitchen:{c:'#a7a8a6',m:'ftile'},pantry:{c:'#cdb08a',m:'lam'},ward:{c:'#cdb08a',m:'lam'}},
   door:{style:'modern',leaf:'#8f9094',casing:'#8f9094',link:true,handle:'#1c1c1c'},
   doorOv:{},
-  entrance:'#d9d4c8',
+  entrance:'#d9d4c8',entranceCas:'#a9764a',
   plinth:'#f2f1ed'
 };
 const KEY='kv8.state.v1', VKEY='kv8.variants.v1';
 const clone=o=>JSON.parse(JSON.stringify(o));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-function merge(s){const d=clone(DEF);if(!s)return d;for(const k of ['walls','floors'])for(const r in d[k])if(s[k]&&s[k][r])Object.assign(d[k][r],s[k][r]);d.accents=s.accents||{};Object.assign(d.door,s.door||{});d.doorOv=s.doorOv||{};if(s.entrance)d.entrance=s.entrance;if(s.plinth)d.plinth=s.plinth;return d}
+function merge(s){const d=clone(DEF);if(!s)return d;for(const k of ['walls','floors'])for(const r in d[k])if(s[k]&&s[k][r])Object.assign(d[k][r],s[k][r]);d.accents=s.accents||{};Object.assign(d.door,s.door||{});d.doorOv=s.doorOv||{};if(s.entrance)d.entrance=s.entrance;if(s.entranceCas)d.entranceCas=s.entranceCas;if(s.plinth)d.plinth=s.plinth;return d}
 let S=merge(store.get(KEY));
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>store.set(KEY,S),200)};
 
@@ -349,7 +350,7 @@ const furn=new THREE.Group();scene.add(furn);
 // doors
 const doorG=new THREE.Group();scene.add(doorG);
 const leafMats={};
-function doorCfg(o){if(o.kind==='entrance')return{style:'flat',leaf:S.entrance,casing:'#a9764a',handle:'#c8ccd0',link:false};return Object.assign({},S.door,S.doorOv[o.id]||{})}
+function doorCfg(o){if(o.kind==='entrance')return{style:'flat',leaf:S.entrance,casing:S.entranceCas||'#a9764a',handle:'#c8ccd0',link:false};return Object.assign({},S.door,S.doorOv[o.id]||{})}
 let doorsOpen=false;
 // built-in wardrobe: two leaves + mezzanine (антресоль) above, facades painted like the doors
 function buildWardrobe(o){
@@ -390,6 +391,7 @@ function buildDoors(){
       const[dx,dz]=oDir(o,sg);for(const m of cp){m.userData=ud;pickables.push(m);cut.push({o:m,n:[dx,dz],c:[px,pz],door:1})}
     }
     parts.forEach(m=>{m.userData=ud;pickables.push(m)});
+    if(o.noleaf)continue;
     const lw=w-0.064,lh=t-0.045,lz=o.ext?-o.ins*0.03:0;
     const hr=o.hinge==='R';
     const pv=new THREE.Group();pv.position.set(hr?w/2-0.032:-w/2+0.032,0.012,lz);if(hr)pv.scale.x=-1;g.add(pv);
@@ -547,15 +549,14 @@ function render(){
     const od=OPEN.find(o=>o.id===ui.doorId);
     if(od&&od.kind==='entrance'){
       sel.innerHTML='Выбрано: <b>Входная дверь</b>';
-      h+=`<h3>Цвет входной двери</h3>${sws(PAL.door,S.entrance,'dent')}<p class="note">Межкомнатные двери — кликните по любой из них.</p>`;
+      h+=`<h3>Цвет входной двери</h3>${sws(PAL.door,S.entrance,'dent')}<h3>Наличник входной двери</h3>${sws(PAL.casing,S.entranceCas,'dentcas')}<p class="note">Межкомнатные двери — кликните по любой из них.</p>`;
     }else{
       const one=ui.doorScope==='one'&&od;const d=one?doorTarget():S.door;
       sel.innerHTML=one?`Выбрано: <b>${od.name}</b> · свои настройки`:`Двери: <b>все межкомнатные</b>${od?' · выбрана '+od.name.toLowerCase():''}`;
       if(od)h+=`<h3>Применять к</h3>${chips([['all','Всем дверям'],['one','Только этой']],ui.doorScope,'dscope')}`;
       else h+=`<p class="note">Кликните по двери в 3D, чтобы настроить её отдельно.</p>`;
       h+=`<h3>Модель полотна</h3>${chips(DSTYLE,d.style,'dstyle')}<h3>Полотно</h3>${sws(PAL.door,d.leaf,'dleaf')}`;
-      h+=`<h3>Наличник и коробка</h3><label class="chk"><input type="checkbox" id="dlink" ${d.link?'checked':''}> В цвет полотна</label>`;
-      if(!d.link)h+=sws(PAL.door.concat(PAL.wall.slice(0,3)),d.casing,'dcas');
+      h+=`<h3>Наличники и коробка</h3>${chips([['1','Как полотно'],['0','Свой цвет']],d.link?'1':'0','dlinkc')}${d.link?'<p class="note">Сейчас наличники того же цвета, что и полотно. Нажмите на любой цвет ниже, чтобы сделать их другими.</p>':''}${sws(PAL.casing,d.link?d.leaf:d.casing,'dcas')}`;
       h+=`<h3>Ручка</h3>${chips(PAL.handle.map(([n,v])=>[v,n,v]),d.handle,'dhandle')}`;
       if(one)h+=`<p class="note"><button class="btn ghost" data-act="dreset">Вернуть общие настройки</button></p>`;
       h+=`<h3>Входная дверь</h3>${sws(PAL.door,S.entrance,'dent')}`;
@@ -585,7 +586,9 @@ function act(a,v,quiet){
     case 'dscope':ui.doorScope=v;break;
     case 'dstyle':doorTarget().style=v;break;
     case 'dleaf':doorTarget().leaf=v;break;
-    case 'dcas':doorTarget().casing=v;break;
+    case 'dcas':{const d=doorTarget();d.casing=v;d.link=false;break}
+    case 'dlinkc':{const d=doorTarget();d.link=v==='1';if(!d.link&&!d.casing)d.casing=d.leaf;break}
+    case 'dentcas':S.entranceCas=v;break;
     case 'dhandle':doorTarget().handle=v;break;
     case 'dent':S.entrance=v;break;
     case 'dreset':delete S.doorOv[ui.doorId];ui.doorScope='all';break;
