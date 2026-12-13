@@ -76,6 +76,32 @@ h3:first-child{margin-top:0}
 @media(max-width:860px){body{display:block;height:auto}.app{grid-template-columns:1fr}.stage{height:62vh;min-height:380px}.panel{border-left:0;overflow:visible}}
 .mob{display:none}
 @media(max-width:600px){.dsk{display:none}.mob{display:inline}header{padding:8px 12px}h1{font-size:18px}header p{font-size:12.5px}.stage{height:66vh;min-height:360px}.bar{left:8px;right:8px;gap:6px}.bar.top{top:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bar.bot{bottom:8px}.grp{flex-wrap:nowrap;flex:none}.grp button{min-height:36px;padding:6px 7px;font-size:12.5px;white-space:nowrap}.grp{padding:2px}.grp select{font-size:15px;min-height:36px}.lbl{font-size:10.5px;padding:2px 6px}.hint{font-size:12px}}
+.cmpsel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.cmpsel label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.cmpsel select{min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px;padding:0 8px;width:100%}
+body.noscroll{overflow:hidden}
+.cmp{position:fixed;inset:0;z-index:50;background:rgba(10,12,14,.96);color:#f1f3f5;display:none;flex-direction:column}
+.cmp.show{display:flex}
+.cmphead{display:flex;align-items:center;gap:12px;padding:10px 14px}
+.cmphead b{font-size:18px;flex:1}
+.cmpx{width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:20px;cursor:pointer}
+.cmpbody{flex:1;min-height:0;padding:0 14px 14px;overflow:auto}
+.cmpbody.side{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.cmpbody.side.tall{max-width:900px;margin:0 auto;width:100%}
+.cmpbody figure{margin:0}
+.cmpbody figure img{width:100%;display:block;border-radius:10px}
+.cmpbody figcaption{margin-top:6px;font-size:15px;font-weight:600;text-align:center}
+.cmpbody.side .slider,.cmpbody.slide figure{display:none}
+.cmpbody.slide{display:flex;justify-content:center;align-items:flex-start}
+.slider{position:relative;width:100%;max-width:min(100%,calc((100vh - 90px) * var(--ar)));overflow:hidden;border-radius:10px}
+.slider>img{display:block;width:100%}
+.slider .clip{position:absolute;inset:0 auto 0 0;overflow:hidden}
+.slider .clip img{display:block;max-width:none}
+.slider .handle{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6);pointer-events:none}
+.slider input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.slider .tag{position:absolute;top:10px;background:rgba(0,0,0,.6);color:#fff;padding:4px 10px;border-radius:8px;font-size:14px;pointer-events:none}
+.slider .tag.l{left:10px}.slider .tag.r{right:10px}
+@media(max-width:600px){.cmpbody{padding:0 6px 10px}.cmpbody.side{gap:6px}.cmpbody figcaption{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.hint,.toast{transition:none}}
 </style>
 </head>
@@ -519,7 +545,7 @@ function tick(now){
 }
 
 // panel
-const ui={tab:'wall',wallRoom:'living',wallKey:null,accentOn:false,floorRoom:'living',doorId:null,doorScope:'all'};
+const ui={cmpA:'0',cmpB:'cur',tab:'wall',wallRoom:'living',wallKey:null,accentOn:false,floorRoom:'living',doorId:null,doorScope:'all'};
 const panelTab=document.getElementById('tab'),sel=document.getElementById('sel'),tabs=document.getElementById('tabs');
 const nameOf=(list,h)=>{const f=list.find(x=>x[1].toLowerCase()===String(h).toLowerCase());return f?f[0]:String(h).toUpperCase()};
 function sws(list,cur,act){return `<div class="sws">${list.map(([n,h])=>`<button class="sw${h.toLowerCase()===String(cur).toLowerCase()?' on':''}" data-act="${act}" data-v="${h}" title="${n}" aria-label="${n}" style="background:${h}"></button>`).join('')}</div>
@@ -566,6 +592,12 @@ function render(){
     const vs=store.get(VKEY)||[];
     h+=`<h3>Сохранить текущий вариант</h3><div class="row"><input type="text" id="vname" placeholder="Например: светлый с дубом" maxlength="40"><button class="btn" data-act="vsave">Сохранить</button></div>`;
     h+=`<div class="vars">${vs.length?vs.map((v,i)=>`<div class="var"><span class="dots"><i style="background:${esc(v.s.walls.living.c)}"></i><i style="background:${esc(v.s.door.leaf)}"></i><i style="background:${esc(v.s.floors.living.c)}"></i></span><span class="nm">${esc(v.n)}</span><button data-act="vload" data-v="${i}">Показать</button><button data-act="vdel" data-v="${i}" aria-label="Удалить">✕</button></div>`).join(''):'<p class="note">Пока нет сохранённых вариантов. Подберите цвета и сохраните — потом можно переключаться и сравнивать.</p>'}</div>`;
+    if(vs.length){
+      const opt=cur=>`<option value="cur"${cur==='cur'?' selected':''}>Текущий (сейчас на экране)</option>`+vs.map((v,i)=>`<option value="${i}"${String(cur)===String(i)?' selected':''}>${esc(v.n)}</option>`).join('');
+      h+=`<h3>Сравнить два варианта</h3><p class="note">Поверните модель или зайдите в комнату, затем нажмите «Сравнить» — оба варианта покажутся с этого ракурса.</p>
+      <div class="cmpsel"><label>Первый<select id="cmpA">${opt(ui.cmpA)}</select></label><label>Второй<select id="cmpB">${opt(ui.cmpB)}</select></label></div>
+      <button class="btn" data-act="cmp">Сравнить</button>`;
+    }
     h+=`<h3>Начать заново</h3><button class="btn ghost" data-act="reset">Сбросить все цвета</button>`;
   }
   panelTab.innerHTML=h;
@@ -596,6 +628,7 @@ function act(a,v,quiet){
     case 'vload':{const vs=store.get(VKEY)||[];if(vs[v]){S=merge(vs[v].s);toast('Показан: '+vs[v].n)}break}
     case 'vdel':{const vs=store.get(VKEY)||[];vs.splice(+v,1);store.set(VKEY,vs);break}
     case 'reset':S=clone(DEF);toast('Цвета сброшены');break;
+    case 'cmp':compare();return;
   }
   applyMats();if(/^d|^v|reset/.test(a))buildDoors();save();if(!quiet)render();
 }
@@ -606,6 +639,31 @@ panelTab.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.inp){render();return}
   if(t.id==='accent'){ui.accentOn=t.checked;if(t.checked)S.accents[ui.wallKey]=S.accents[ui.wallKey]||S.walls[ui.wallRoom].c;else delete S.accents[ui.wallKey];applyMats();save();render()}
   if(t.id==='dlink'){const d=doorTarget();d.link=t.checked;if(!t.checked&&!d.casing)d.casing=d.leaf;buildDoors();save();render()}});
+panelTab.addEventListener('change',e=>{if(e.target.id==='cmpA')ui.cmpA=e.target.value;if(e.target.id==='cmpB')ui.cmpB=e.target.value});
+// comparison: render each variant from the current camera and show the two pictures side by side or with a slider
+function snapshot(state){S=state;applyMats();buildDoors();if(mode!=='walk')for(const k of cut)k.o.visible=(cam.position.x-k.c[0])*k.n[0]+(cam.position.z-k.c[1])*k.n[1]>0.02;R.render(scene,cam);return cv.toDataURL('image/jpeg',0.9)}
+function compare(){
+  const vs=store.get(VKEY)||[];const pickV=v=>v==='cur'?{n:'Текущий',s:clone(S)}:vs[+v]?{n:vs[+v].n,s:merge(vs[+v].s)}:{n:'Текущий',s:clone(S)};
+  const a=pickV(ui.cmpA),b=pickV(ui.cmpB),keep=S;
+  const ia=snapshot(a.s),ib=snapshot(b.s);S=keep;applyMats();buildDoors();
+  const ar=cv.width/cv.height,narrow=innerWidth<600;
+  cmpEl.innerHTML=`<div class="cmphead"><b>Сравнение</b><div class="grp"><button data-cm="side"${narrow?"":" class=\"on\""}>Рядом</button><button data-cm="slide"${narrow?" class=\"on\"":""}>Шторка</button></div><button class="cmpx" data-cm="close" aria-label="Закрыть">✕</button></div>
+    <div class="cmpbody ${narrow?"slide":"side"}${ar<1?' tall':''}">
+      <figure><img src="${ia}" alt=""><figcaption>${esc(a.n)}</figcaption></figure><figure><img src="${ib}" alt=""><figcaption>${esc(b.n)}</figcaption></figure>
+      <div class="slider" style="--ar:${ar}"><img src="${ia}" alt=""><div class="clip" style="width:50%"><img src="${ib}" alt=""></div><div class="handle" style="left:50%"></div>
+        <span class="tag l">${esc(b.n)}</span><span class="tag r">${esc(a.n)}</span><input type="range" min="0" max="100" value="50" aria-label="Положение шторки"></div>
+    </div>`;
+  cmpEl.classList.add('show');document.body.classList.add('noscroll');fitSlider();
+}
+const cmpEl=document.createElement('div');cmpEl.className='cmp';cmpEl.setAttribute('role','dialog');cmpEl.setAttribute('aria-label','Сравнение вариантов');document.body.appendChild(cmpEl);
+function fitSlider(){const s=cmpEl.querySelector('.slider');if(!s)return;const im=s.querySelector('.clip img');im.style.width=s.clientWidth+'px'}
+addEventListener('resize',fitSlider);
+cmpEl.addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!b)return;const m=b.dataset.cm;
+  if(m==='close'){cmpEl.classList.remove('show');document.body.classList.remove('noscroll');cmpEl.innerHTML='';return}
+  cmpEl.querySelectorAll('[data-cm=side],[data-cm=slide]').forEach(x=>x.classList.toggle('on',x===b));
+  const body=cmpEl.querySelector('.cmpbody');body.classList.toggle('side',m==='side');body.classList.toggle('slide',m==='slide');fitSlider()});
+cmpEl.addEventListener('input',e=>{if(e.target.type!=='range')return;const v=e.target.value+'%';cmpEl.querySelector('.clip').style.width=v;cmpEl.querySelector('.handle').style.left=v});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cmpEl.classList.contains('show'))cmpEl.querySelector('[data-cm=close]').click()});
 panelTab.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='vname')act('vsave')});
 
 applyMats();buildDoors();setMode('orbit');render();requestAnimationFrame(tick);
